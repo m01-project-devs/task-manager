@@ -5,7 +5,7 @@ import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
+import java.util.UUID;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
@@ -57,10 +57,17 @@ public class JwtService {
     }
 
 
+    public String generateToken(User user){
+        return generateToken(user, null);
+    }
 
-    public String generateToken(User user) {
+    public String generateToken(User user, UUID sessionId) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", user.getRole().name());
+
+        if (sessionId != null) {
+            claims.put("behavior_session_id", sessionId.toString());
+        }
 
         Date now = new Date();
         Date expiry = new Date(now.getTime() + EXPIRATION_TIME);
@@ -72,5 +79,10 @@ public class JwtService {
                 .setExpiration(expiry)
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    public UUID extractBehaviorSessionId(String token) {
+        String sessionId = getClaims(token).get("behavior_session_id", String.class);
+        return sessionId == null ? null : UUID.fromString(sessionId);
     }
 }

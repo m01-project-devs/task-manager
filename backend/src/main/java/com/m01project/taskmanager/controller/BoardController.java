@@ -12,13 +12,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import com.m01project.taskmanager.security.JwtAuthenticationFilter;
+import com.m01project.taskmanager.service.BehaviourSessionService;
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/boards")
 public class BoardController {
 
     private final BoardService boardService;
-    public BoardController(BoardService boardService) {
+    private final BehaviourSessionService behaviourSessionService;
+
+    public BoardController(
+            BoardService boardService,
+            BehaviourSessionService behaviourSessionService
+    ) {
         this.boardService = boardService;
+        this.behaviourSessionService = behaviourSessionService;
     }
 
     // CREATE BOARD
@@ -35,9 +45,19 @@ public class BoardController {
     @GetMapping
     public ResponseEntity<Page<BoardResponse>> getBoards(
             @AuthenticationPrincipal User user,
-            Pageable pageable) {
+            Pageable pageable,
+            @RequestAttribute(
+                    name = JwtAuthenticationFilter.BEHAVIOR_SESSION_ATTRIBUTE,
+                    required = false
+            ) UUID sessionId
+    ) {
+        Page<BoardResponse> boards = boardService.getBoards(user, pageable);
 
-        return ResponseEntity.ok(boardService.getBoards(user, pageable));
+        if (sessionId != null) {
+            behaviourSessionService.recordEvent(sessionId, "BOARD_LIST_VIEWED");
+        }
+
+        return ResponseEntity.ok(boards);
     }
 
     // DELETE BOARD

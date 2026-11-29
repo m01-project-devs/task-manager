@@ -11,14 +11,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
+
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    public static final String BEHAVIOR_SESSION_ATTRIBUTE = "behaviorSessionId";
 
     public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
         this.jwtService = jwtService;
@@ -60,6 +61,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 var user = userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
 
                 if (user != null && jwtService.isTokenValid(token, user)) {
+                    var sessionId = jwtService.extractBehaviorSessionId(token);
+                    if (sessionId != null) {
+                        request.setAttribute(BEHAVIOR_SESSION_ATTRIBUTE, sessionId);
+                    }
                     var authToken = new UsernamePasswordAuthenticationToken(
                             user,    // reviewer requested change
                             null,

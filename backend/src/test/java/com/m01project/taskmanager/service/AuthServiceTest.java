@@ -17,15 +17,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
+import java.util.UUID;
+import com.m01project.taskmanager.service.BehaviourSessionService;
 import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -41,6 +39,9 @@ class AuthServiceTest {
 
     @InjectMocks
     private AuthServiceImpl authService;
+
+    @Mock
+    private BehaviourSessionService behaviourSessionService;
 
     @Test
     void register_whenEmailUnused_shouldSaveUserAndReturnResponse() {
@@ -79,6 +80,7 @@ class AuthServiceTest {
     @Test
     void login_whenCredentialsValid_shouldReturnToken() {
         User user = new User();
+        user.setId(2L);
         user.setEmail("test@example.com");
         user.setPassword("encodedSecret");
 
@@ -86,14 +88,18 @@ class AuthServiceTest {
         request.setEmail("test@example.com");
         request.setPassword("Secret123!");
 
-        when(userRepository.findByEmailAndDeletedAtIsNull("test@example.com")).thenReturn(Optional.of(user));
+        UUID sessionId = UUID.randomUUID();
+        when(userRepository.findByEmailAndDeletedAtIsNull("test@example.com"))
+                .thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Secret123!", "encodedSecret")).thenReturn(true);
-        when(jwtService.generateToken(user)).thenReturn("jwt-token");
+        when(behaviourSessionService.startSession(2L)).thenReturn(sessionId);
+        when(jwtService.generateToken(user, sessionId)).thenReturn("jwt-token");
 
         LoginResponseDto response = authService.login(request);
 
         assertThat(response.getToken()).isEqualTo("jwt-token");
-        verify(jwtService).generateToken(user);
+        verify(behaviourSessionService).startSession(2L);
+        verify(jwtService).generateToken(user, sessionId);
     }
 
     @Test
@@ -109,7 +115,7 @@ class AuthServiceTest {
                 .hasMessage("Invalid credentials");
 
         verify(passwordEncoder, never()).matches(any(), any());
-        verify(jwtService, never()).generateToken(any());
+        verifyNoInteractions(behaviourSessionService, jwtService);
     }
 
     @Test

@@ -10,14 +10,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.m01project.taskmanager.security.JwtAuthenticationFilter;
+import com.m01project.taskmanager.service.BehaviourSessionService;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/todo")
 public class TodoItemController {
 
     private final TodoItemService todoItemService;
-    public TodoItemController (TodoItemService todoItemService) {
+    private final BehaviourSessionService behaviourSessionService;
+
+    public TodoItemController(
+            TodoItemService todoItemService,
+            BehaviourSessionService behaviourSessionService
+    ) {
         this.todoItemService = todoItemService;
+        this.behaviourSessionService = behaviourSessionService;
     }
 
     @GetMapping("/{boardId}")
@@ -30,10 +39,21 @@ public class TodoItemController {
     }
 
     @PostMapping("/{boardId}")
-    public ResponseEntity<TodoItemResponse> create(@PathVariable Long boardId,
-                                                   @Valid @RequestBody TodoItemRequest request,
-                                                   @AuthenticationPrincipal User user) {
+    public ResponseEntity<TodoItemResponse> create(
+            @PathVariable Long boardId,
+            @Valid @RequestBody TodoItemRequest request,
+            @AuthenticationPrincipal User user,
+            @RequestAttribute(
+                    name = JwtAuthenticationFilter.BEHAVIOR_SESSION_ATTRIBUTE,
+                    required = false
+            ) UUID sessionId
+    ) {
         TodoItemResponse response = todoItemService.createTodoItem(request, boardId, user);
+
+        if (sessionId != null) {
+            behaviourSessionService.recordEvent(sessionId, "TASK_CREATED");
+        }
+
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

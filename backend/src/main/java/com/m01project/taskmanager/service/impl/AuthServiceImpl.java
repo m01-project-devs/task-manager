@@ -14,6 +14,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.m01project.taskmanager.service.BehaviourSessionService;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +23,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final BehaviourSessionService behaviourSessionService;
 
     @Override
     @Transactional
@@ -49,7 +51,8 @@ public class AuthServiceImpl implements AuthService {
             throw new BadCredentialsException("Invalid credentials");
         }
 
-        String token = jwtService.generateToken(user);
+        var sessionId = behaviourSessionService.startSession(user.getId());
+        String token = jwtService.generateToken(user, sessionId);
         return new LoginResponseDto(token);
     }
 }

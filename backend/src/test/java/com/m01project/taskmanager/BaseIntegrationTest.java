@@ -12,6 +12,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Base class for integration tests that require a real database.
@@ -81,6 +82,8 @@ public abstract class BaseIntegrationTest {
     @Autowired
     protected PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
     /**
      * Cleans the database before each test to ensure test isolation.
      *
@@ -89,6 +92,8 @@ public abstract class BaseIntegrationTest {
      */
     @BeforeEach
     void cleanDatabase() {
+        jdbcTemplate.update("DELETE FROM behavior_events");
+        jdbcTemplate.update("DELETE FROM behavior_sessions");
         userRepository.deleteAll();
     }
 
